@@ -1,0 +1,63 @@
+# Claude Policy Agent Configuration
+# Adjust these for your POC testing
+
+scan_interval_seconds: 30       # How often the agent scans for events
+pattern_threshold: 3            # Number of incidents before generating a policy
+enforcement_action: "dryrun"    # dryrun | deny — start with dryrun for safety
+
+namespaces:
+  watch:
+    - "default"
+    - "mock-workloads"
+  exclude:
+    - "kube-system"
+    - "gatekeeper-system"
+    - "kube-public"
+    - "kube-node-lease"
+
+# Incident patterns the agent looks for
+patterns:
+  oom_no_limits:
+    event_reasons: ["OOMKilled", "OOMKilling"]
+    pod_check: "no_resource_limits"
+    description: "Containers without resource limits causing OOMKill"
+
+  privileged_containers:
+    event_reasons: ["PrivilegeEscalation"]
+    pod_check: "privileged_or_root"
+    description: "Containers running as privileged or root"
+
+  unapproved_registries:
+    event_reasons: ["Failed", "ErrImagePull", "ImagePullBackOff"]
+    pod_check: "unapproved_registry"
+    description: "Images pulled from unapproved registries"
+    approved_registries:
+      - "docker.io/library/"
+      - "gcr.io/"
+      - "ghcr.io/"
+      - "registry.k8s.io/"
+
+  latest_tag:
+    pod_check: "latest_tag"
+    description: "Container images using :latest tag instead of pinned versions"
+
+  host_network:
+    event_reasons: ["HostNetworkAccess"]
+    pod_check: "host_network_enabled"
+    description: "Pods using hostNetwork=true"
+
+  missing_labels:
+    pod_check: "missing_required_labels"
+    description: "Deployments missing required ownership labels"
+    required_labels:
+      - "team"
+      - "app"
+
+# Output
+output_dir: "../generated-policies"
+
+# Claude API (for policy generation reasoning)
+# Set ANTHROPIC_API_KEY env var or leave blank for template-based generation
+claude_api:
+  model: "claude-sonnet-4-20250514"
+  max_tokens: 4096

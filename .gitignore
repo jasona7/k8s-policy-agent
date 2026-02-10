@@ -1,0 +1,6 @@
+agent/incident_db.json
+generated-policies/*.yaml
+generated-policies/*.md
+__pycache__/
+*.pyc
+.env

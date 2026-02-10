@@ -1,0 +1,78 @@
+# Intentionally misconfigured: UNAPPROVED registries + :latest tags
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bad-registry-app
+  namespace: mock-workloads
+  labels:
+    app: bad-registry-app
+    team: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bad-registry-app
+  template:
+    metadata:
+      labels:
+        app: bad-registry-app
+    spec:
+      containers:
+        - name: sketchy-image
+          image: randomuser123/totally-legit-app:latest  # BAD: unknown registry + latest
+          command: ["sh", "-c", "sleep 3600"]
+          resources:
+            limits:
+              memory: "64Mi"
+              cpu: "100m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: latest-tag-app
+  namespace: mock-workloads
+  labels:
+    app: latest-tag-app
+    team: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: latest-tag-app
+  template:
+    metadata:
+      labels:
+        app: latest-tag-app
+    spec:
+      containers:
+        - name: unpinned
+          image: nginx:latest   # BAD: :latest tag, not pinned
+          resources:
+            limits:
+              memory: "64Mi"
+              cpu: "100m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: another-latest
+  namespace: mock-workloads
+  labels:
+    app: another-latest
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: another-latest
+  template:
+    metadata:
+      labels:
+        app: another-latest
+    spec:
+      containers:
+        - name: also-unpinned
+          image: redis:latest    # BAD: another :latest
+          resources:
+            limits:
+              memory: "64Mi"
+              cpu: "100m"

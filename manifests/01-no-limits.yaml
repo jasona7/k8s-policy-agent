@@ -1,0 +1,51 @@
+# Intentionally misconfigured: NO resource limits
+# This will trigger OOMKilled events under memory pressure
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-limits-app
+  namespace: mock-workloads
+  labels:
+    app: no-limits-app
+    team: platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: no-limits-app
+  template:
+    metadata:
+      labels:
+        app: no-limits-app
+    spec:
+      containers:
+        - name: memory-hog
+          image: polinux/stress:latest
+          command: ["stress"]
+          args: ["--vm", "1", "--vm-bytes", "256M", "--timeout", "30s"]
+          # INTENTIONALLY NO resources.limits or resources.requests
+---
+# Second deployment also missing limits — builds the pattern
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-limits-worker
+  namespace: mock-workloads
+  labels:
+    app: no-limits-worker
+    team: data
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: no-limits-worker
+  template:
+    metadata:
+      labels:
+        app: no-limits-worker
+    spec:
+      containers:
+        - name: worker
+          image: busybox:latest
+          command: ["sh", "-c", "while true; do head -c 100M /dev/urandom > /dev/null; sleep 5; done"]
+          # INTENTIONALLY NO resources.limits

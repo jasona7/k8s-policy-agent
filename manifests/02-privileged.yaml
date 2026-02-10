@@ -1,0 +1,60 @@
+# Intentionally misconfigured: PRIVILEGED containers
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: privileged-app
+  namespace: mock-workloads
+  labels:
+    app: privileged-app
+    team: devops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: privileged-app
+  template:
+    metadata:
+      labels:
+        app: privileged-app
+    spec:
+      containers:
+        - name: priv-container
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep 3600"]
+          securityContext:
+            privileged: true        # BAD: full host access
+            runAsUser: 0            # BAD: running as root
+          resources:
+            limits:
+              memory: "64Mi"
+              cpu: "100m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: root-runner
+  namespace: mock-workloads
+  labels:
+    app: root-runner
+    team: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: root-runner
+  template:
+    metadata:
+      labels:
+        app: root-runner
+    spec:
+      containers:
+        - name: root-app
+          image: alpine:3.19
+          command: ["sh", "-c", "sleep 3600"]
+          securityContext:
+            runAsUser: 0             # BAD: root
+            allowPrivilegeEscalation: true  # BAD
+          resources:
+            limits:
+              memory: "64Mi"
+              cpu: "100m"
